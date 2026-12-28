@@ -34,6 +34,7 @@ cd $env:ProgramFiles\RustDesk
 echo "Inputting configuration now."
 .\rustdesk.exe --config $rustdesk_cfg
 .\rustdesk.exe --password $rustdesk_pw
+.\rustdesk.exe --option direct-server Y
 $rustdesk_id = .\rustdesk.exe --get-id | Write-Output -OutVariable rustdesk_id
 echo "All done! Please double check the Network settings tab in RustDesk."
 echo ""
@@ -88,6 +89,7 @@ cd $env:ProgramFiles\RustDesk
 echo "Inputting configuration now."
 .\rustdesk.exe --config $rustdesk_cfg
 .\rustdesk.exe --password $rustdesk_pw
+.\rustdesk.exe --option direct-server Y
 $rustdesk_id = .\rustdesk.exe --get-id | Write-Output -OutVariable rustdesk_id
 echo "All done! Please double check the Network settings tab in RustDesk."
 echo ""

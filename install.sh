@@ -307,9 +307,17 @@ function setuphttp () {
     wget https://raw.githubusercontent.com/aldoexpert/rustdeskinstall/master/WindowsAgentAIOInstall.ps1
     $SUDO sed -i "s|secure-string|${string64rev}|g" WindowsAgentAIOInstall.ps1
 
+    # Create windows launcher (.bat) so non-technical users can just double-click to run the .ps1
+    wget https://raw.githubusercontent.com/aldoexpert/rustdeskinstall/master/WindowsAgentAIOInstall.bat
+
     # Create linux install script
     wget https://raw.githubusercontent.com/aldoexpert/rustdeskinstall/master/linuxclientinstall.sh
     $SUDO sed -i "s|secure-string|${string64rev}|g" linuxclientinstall.sh
+
+    # Create macOS install script (.command so it is double-clickable from Finder)
+    wget https://raw.githubusercontent.com/aldoexpert/rustdeskinstall/master/macclientinstall.command
+    $SUDO sed -i "s|secure-string|${string64rev}|g" macclientinstall.command
+    $SUDO chmod +x macclientinstall.command
 
     # Download and install gohttpserver
     # Make Folder /opt/gohttp/
@@ -338,7 +346,9 @@ function setuphttp () {
 
     # Copy Rustdesk install scripts to folder
     mv /opt/rustdesk/WindowsAgentAIOInstall.ps1 /opt/gohttp/public/
+    mv /opt/rustdesk/WindowsAgentAIOInstall.bat /opt/gohttp/public/
     mv /opt/rustdesk/linuxclientinstall.sh /opt/gohttp/public/
+    mv /opt/rustdesk/macclientinstall.command /opt/gohttp/public/
 
     # Make gohttp log folders
     if [ ! -d "/var/log/gohttp" ]; then

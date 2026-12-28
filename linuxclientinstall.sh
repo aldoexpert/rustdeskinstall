@@ -86,6 +86,9 @@ rustdesk --password $rustdesk_pw &> /dev/null
 
 rustdesk --config $rustdesk_cfg
 
+# Enable direct IP access (Network settings > Enable direct IP access)
+rustdesk --option direct-server Y
+
 systemctl restart rustdesk
 
 echo "All done! Please double check the Network settings tab in RustDesk."
