@@ -19,6 +19,7 @@ Works on any 64-bit Debian or CentOS-based Linux distribution with systemd (32-b
   - [Windows](#windows)
   - [Linux](#linux)
   - [macOS](#macos)
+- [Client Uninstall Scripts](#client-uninstall-scripts)
 - [Operations](#operations)
 - [Support](#support)
 - [License](#license)
@@ -29,7 +30,7 @@ Works on any 64-bit Debian or CentOS-based Linux distribution with systemd (32-b
 
 - Installs and configures the RustDesk signal (`hbbs`) and relay (`hbbr`) services as systemd units.
 - Generates ready-to-distribute client installers, pre-filled with your server's ID/key — no manual configuration needed on the client side.
-- Optionally serves those installers over HTTP (via [gohttpserver](https://github.com/codeskyblue/gohttpserver)) with basic-auth, so end users can just download and run.
+- Optionally serves those installers over HTTP (via [gohttpserver](https://github.com/codeskyblue/gohttpserver)), organized into `/Windows`, `/Linux`, and `/MacOS` folders, so end users can just download and run. No login is required by default (see [Operations](#operations) to re-enable basic-auth if you want it restricted).
 - Client installers for all three major platforms, each designed so a non-technical user can finish the install with a single double-click:
   - **Windows** — `.bat` launcher wrapping a PowerShell script, auto-elevates via UAC.
   - **Linux** — a straightforward root shell script, auto-detects your distro's package manager.
@@ -85,7 +86,7 @@ chmod +x update.sh
 
 ## Client Install Scripts
 
-When the server is set up with preconfigured installers enabled, three ready-to-run client scripts are generated — one per platform — each already containing your server's host, key, and relay settings.
+When the server is set up with preconfigured installers enabled, three ready-to-run client scripts are generated — one per platform — each already containing your server's host, key, and relay settings. They're served at `http://your-server:8000/Windows`, `/Linux`, and `/MacOS`.
 
 ### Windows
 
@@ -108,6 +109,15 @@ It auto-elevates with a native macOS admin password prompt (via `osascript`) whe
 - The downloaded file loses its executable bit and gets Gatekeeper's quarantine flag, since browsers don't preserve Unix permissions and macOS flags anything downloaded from the internet. If double-clicking does nothing, or shows an "unidentified developer" warning, right-click the file → **Open**, then confirm once.
 - macOS requires the user to manually grant RustDesk **Screen Recording** and **Accessibility** permissions in **System Settings → Privacy & Security** — no script can approve this silently on the user's behalf.
 
+## Client Uninstall Scripts
+
+Generated alongside the installers (same download folder when preconfigured installers are enabled), one matching uninstaller per platform — no configuration needed, so these work as-is without any substitution step.
+
+- **Windows** — `WindowsClientUninstall.bat` (give this to end users, same reasoning as the installer's `.bat`) runs `WindowsClientUninstall.ps1`, which auto-elevates via UAC, runs RustDesk's own `--uninstall` flag, force-removes a leftover service if any, then deletes leftover config folders (`%APPDATA%\RustDesk`, the service-profile config copy, and the install folder).
+- **Linux** — `linuxclientuninstall.sh` auto-detects the distro (same detection logic as the installer) and runs the matching package manager's purge/remove command, then deletes leftover config/cache folders for both root and the invoking `sudo` user. Must be run as root.
+- **macOS** — `macclientuninstall.command` quits RustDesk, removes `/Applications/RustDesk.app` (auto-elevates via a native admin prompt, same `osascript` pattern as the installer), and deletes leftover Preferences/Logs/Application Support folders for the current user.
+  - **Known limitation:** macOS does not auto-revoke Privacy permissions when an app is deleted — check **System Settings → Privacy & Security → Screen Recording / Accessibility** and remove any leftover RustDesk entry manually.
+
 ## Operations
 
 Restart the server-side services:
@@ -115,6 +125,15 @@ Restart the server-side services:
 ```bash
 sudo systemctl restart rustdesksignal
 sudo systemctl restart rustdeskrelay
+```
+
+### Restrict the download page with a username/password
+
+By default `http://your-server:8000` is open to anyone with the link, so end users can download client scripts without a login. If you want to lock it down, edit `/etc/systemd/system/gohttpserver.service`: comment out the active `ExecStart` line and uncomment the `--auth-type http --auth-http admin:...` line right above it (both are already in the file), then apply the change:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl restart gohttpserver
 ```
 
 ## Support

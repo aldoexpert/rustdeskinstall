@@ -303,21 +303,37 @@ string64rev=$(echo -n "$string64" | rev)
 echo "$string64rev"
 
 function setuphttp () {
+    # Client install/uninstall scripts live under public/<OS>/ in the repo so the
+    # same tree can be dropped straight into gohttpserver's public/ folder.
+    REPO_RAW="https://raw.githubusercontent.com/aldoexpert/rustdeskinstall/master/public"
+
     # Create windows install script
-    wget https://raw.githubusercontent.com/aldoexpert/rustdeskinstall/master/WindowsAgentAIOInstall.ps1
+    wget "${REPO_RAW}/Windows/WindowsAgentAIOInstall.ps1"
     $SUDO sed -i "s|secure-string|${string64rev}|g" WindowsAgentAIOInstall.ps1
 
     # Create windows launcher (.bat) so non-technical users can just double-click to run the .ps1
-    wget https://raw.githubusercontent.com/aldoexpert/rustdeskinstall/master/WindowsAgentAIOInstall.bat
+    wget "${REPO_RAW}/Windows/WindowsAgentAIOInstall.bat"
 
     # Create linux install script
-    wget https://raw.githubusercontent.com/aldoexpert/rustdeskinstall/master/linuxclientinstall.sh
+    wget "${REPO_RAW}/Linux/linuxclientinstall.sh"
     $SUDO sed -i "s|secure-string|${string64rev}|g" linuxclientinstall.sh
 
     # Create macOS install script (.command so it is double-clickable from Finder)
-    wget https://raw.githubusercontent.com/aldoexpert/rustdeskinstall/master/macclientinstall.command
+    wget "${REPO_RAW}/MacOS/macclientinstall.command"
     $SUDO sed -i "s|secure-string|${string64rev}|g" macclientinstall.command
     $SUDO chmod +x macclientinstall.command
+
+    # Create windows uninstall script + launcher (no config needed, nothing to substitute)
+    wget "${REPO_RAW}/Windows/WindowsClientUninstall.ps1"
+    wget "${REPO_RAW}/Windows/WindowsClientUninstall.bat"
+
+    # Create linux uninstall script
+    wget "${REPO_RAW}/Linux/linuxclientuninstall.sh"
+    $SUDO chmod +x linuxclientuninstall.sh
+
+    # Create macOS uninstall script (.command so it is double-clickable from Finder)
+    wget "${REPO_RAW}/MacOS/macclientuninstall.command"
+    $SUDO chmod +x macclientuninstall.command
 
     # Download and install gohttpserver
     # Make Folder /opt/gohttp/
@@ -325,6 +341,10 @@ function setuphttp () {
         echo "Creating /opt/gohttp"
         $SUDO mkdir -p /opt/gohttp/
         $SUDO mkdir -p /opt/gohttp/public
+        # Per-OS subfolders so end users can find their platform's scripts easily
+        $SUDO mkdir -p /opt/gohttp/public/Windows
+        $SUDO mkdir -p /opt/gohttp/public/Linux
+        $SUDO mkdir -p /opt/gohttp/public/MacOS
     fi
     $SUDO chown "${uname}" -R /opt/gohttp
     cd /opt/gohttp
@@ -344,11 +364,17 @@ function setuphttp () {
     exit 1
     fi
 
-    # Copy Rustdesk install scripts to folder
-    mv /opt/rustdesk/WindowsAgentAIOInstall.ps1 /opt/gohttp/public/
-    mv /opt/rustdesk/WindowsAgentAIOInstall.bat /opt/gohttp/public/
-    mv /opt/rustdesk/linuxclientinstall.sh /opt/gohttp/public/
-    mv /opt/rustdesk/macclientinstall.command /opt/gohttp/public/
+    # Copy Rustdesk install scripts to folder, organized per-OS
+    mv /opt/rustdesk/WindowsAgentAIOInstall.ps1 /opt/gohttp/public/Windows/
+    mv /opt/rustdesk/WindowsAgentAIOInstall.bat /opt/gohttp/public/Windows/
+    mv /opt/rustdesk/WindowsClientUninstall.ps1 /opt/gohttp/public/Windows/
+    mv /opt/rustdesk/WindowsClientUninstall.bat /opt/gohttp/public/Windows/
+
+    mv /opt/rustdesk/linuxclientinstall.sh /opt/gohttp/public/Linux/
+    mv /opt/rustdesk/linuxclientuninstall.sh /opt/gohttp/public/Linux/
+
+    mv /opt/rustdesk/macclientinstall.command /opt/gohttp/public/MacOS/
+    mv /opt/rustdesk/macclientuninstall.command /opt/gohttp/public/MacOS/
 
     # Make gohttp log folders
     if [ ! -d "/var/log/gohttp" ]; then
@@ -372,7 +398,10 @@ Description=Go HTTP Server
 [Service]
 Type=simple
 LimitNOFILE=1000000
-ExecStart=/opt/gohttp/gohttpserver -r ./public --port 8000 --auth-type http --auth-http admin:${admintoken}
+# Basic-auth is disabled by default so anyone with the link can download client scripts without a username/password.
+# To re-enable it, uncomment the ExecStart line above and comment out the active one below it instead.
+# ExecStart=/opt/gohttp/gohttpserver -r ./public --port 8000 --auth-type http --auth-http admin:${admintoken}
+ExecStart=/opt/gohttp/gohttpserver -r ./public --port 8000
 WorkingDirectory=/opt/gohttp/
 User=${uname}
 Group=${gname}
@@ -395,7 +424,11 @@ EOF
     echo -e "Your public key is ${key}"
     echo -e "Install Rustdesk on your machines and change your public key and IP/DNS name to the above"
     echo -e "You can access your install scripts for clients by going to http://${wanip}:8000"
-    echo -e "Username is admin and password is ${admintoken}"
+    echo -e "Scripts are organized per-OS: /Windows, /Linux, /MacOS"
+    echo -e "No login is required by default. To require a username/password, edit the ExecStart line"
+    echo -e "in /etc/systemd/system/gohttpserver.service (see the commented example already in that file),"
+    echo -e "then run: sudo systemctl daemon-reload && sudo systemctl restart gohttpserver"
+    echo -e "If you re-enable it, the generated password would be: ${admintoken}"
     if [[ -z "$http" ]]; then
         echo "Press any key to finish install"
         while [ true ] ; do
