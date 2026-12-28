@@ -4,7 +4,7 @@ For Rustdesk visit https://rustdesk.com
 
 You can use Hetzner to test this with a $20 credit using this referal code https://hetzner.cloud/?ref=p6iUr7jEXmoB
 
-We provide professional hosting and support for RustDesk OSS and RustDesk Pro, please email hello@techahold.com if you need assistance.
+We provide professional hosting and support for RustDesk OSS and RustDesk Pro, please email hello@aldoexpert.com if you need assistance.
 
 # How to Install the server
 Please setup your firewall on your server prior to running the script.
@@ -24,7 +24,7 @@ sudo ufw enable
 
 Run the following commands:
 ```
-wget https://raw.githubusercontent.com/techahold/rustdeskinstall/master/install.sh
+wget https://raw.githubusercontent.com/aldoexpert/rustdeskinstall/master/install.sh
 chmod +x install.sh
 ./install.sh
 ```
@@ -38,7 +38,7 @@ If you allow the script to create preconfigured install files (with your IP/DNS 
 
 Run the following commands:
 ```
-wget https://raw.githubusercontent.com/techahold/rustdeskinstall/master/update.sh
+wget https://raw.githubusercontent.com/aldoexpert/rustdeskinstall/master/update.sh
 chmod +x update.sh
 ./update.sh
 ```
